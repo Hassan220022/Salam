@@ -9,6 +9,10 @@ import '../providers/surah_provider.dart';
 import '../screens/surah_reader.dart';
 import '../widgets/recent_reading_widget.dart';
 import '../widgets/enhanced_loading.dart';
+import '../widgets/animated_search_bar.dart';
+import '../widgets/surah_list_item.dart';
+import '../widgets/glassmorphic_container.dart';
+import '../widgets/reading_progress_card.dart';
 
 class SurahListScreen extends StatefulWidget {
   const SurahListScreen({Key? key}) : super(key: key);

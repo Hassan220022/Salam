@@ -75,6 +75,24 @@ dependencies:
   
   # Environment variables
   flutter_dotenv: ^5.1.0
+  
+  # New UI Enhancement Dependencies
+  flutter_neumorphic_plus: ^3.2.0
+  glass_kit: ^3.0.0
+  flutter_animate: ^4.5.0
+  rive: ^0.13.1
+  
+  # Enhanced Functionality
+  speech_to_text: ^6.6.0
+  flutter_slidable: ^3.1.1
+  
+  # Performance & Caching
+  cached_network_image: ^3.3.1
+  flutter_cache_manager: ^3.3.1
+  
+  # Charts & Visualization
+  fl_chart: ^0.68.0
+  shimmer: ^3.0.0
 
 dev_dependencies:
   flutter_test:
