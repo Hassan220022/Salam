@@ -7,6 +7,7 @@ import '../providers/preference_settings_provider.dart';
 import '../providers/enhanced_theme_provider.dart';
 import '../providers/surah_provider.dart';
 import '../screens/surah_reader.dart';
+import '../screens/mushaf_page_screen.dart';
 import '../widgets/recent_reading_widget.dart';
 import '../widgets/enhanced_loading.dart';
 import '../widgets/animated_search_bar.dart';
@@ -280,6 +281,21 @@ class _SurahListScreenState extends State<SurahListScreen>
       pinned: true,
       backgroundColor: Colors.transparent,
       elevation: 0,
+      actions: [
+        IconButton(
+          icon: const Icon(Icons.book, color: Colors.white),
+          tooltip: 'المصحف',
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const MushafPageScreen(),
+              ),
+            );
+          },
+        ),
+        const SizedBox(width: 8),
+      ],
       flexibleSpace: FlexibleSpaceBar(
         background: Container(
           decoration: BoxDecoration(
