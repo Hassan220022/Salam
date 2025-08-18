@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/preference_settings_provider.dart';
 import '../providers/enhanced_theme_provider.dart';
+import '../widgets/modern_bottom_nav.dart';
+import '../widgets/glassmorphic_container.dart';
 import 'bookmark.dart';
 import 'surah_list.dart';
 import 'prayer.dart';
 import 'settings_screen.dart';
 import 'islamic_ai_assistant_screen.dart';
 import '../../core/utils/route_observer.dart';
+import '../widgets/lazy_indexed_stack.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -71,16 +74,9 @@ class _MainScreenState extends State<MainScreen> with RouteAware {
         final colorScheme = Theme.of(context).colorScheme;
 
         return Scaffold(
-          appBar: AppBar(
-            backgroundColor: Colors.transparent,
-            elevation: 0,
-            title: Text(
-              _titles[_selectedIndex],
-              style: TextStyle(
-                color: colorScheme.onSurface,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
+          extendBody: true,
+          appBar: GlassmorphicAppBar(
+            title: _titles[_selectedIndex],
             leading: Padding(
               padding: const EdgeInsets.only(left: 16.0),
               child: Image.asset(
@@ -104,50 +100,40 @@ class _MainScreenState extends State<MainScreen> with RouteAware {
               ),
             ],
           ),
-          body: _screens[_selectedIndex],
-          bottomNavigationBar: Container(
-            decoration: BoxDecoration(
-              boxShadow: [
-                BoxShadow(
-                  color: colorScheme.shadow.withValues(alpha: 0.1),
-                  blurRadius: 8,
-                  offset: const Offset(0, -2),
-                ),
-              ],
-            ),
-            child: BottomNavigationBar(
-              selectedItemColor: colorScheme.primary,
-              unselectedItemColor: colorScheme.onSurfaceVariant,
-              backgroundColor: colorScheme.surface,
-              currentIndex: _selectedIndex,
-              type: BottomNavigationBarType.fixed,
-              elevation: 0,
-              selectedFontSize: 12,
-              unselectedFontSize: 12,
-              onTap: _onItemTapped,
-              items: const [
-                BottomNavigationBarItem(
-                  icon: Icon(Icons.menu_book_rounded),
-                  label: 'Quran',
-                ),
-                BottomNavigationBarItem(
-                  icon: Icon(Icons.bookmark_rounded),
-                  label: 'Bookmarks',
-                ),
-                BottomNavigationBarItem(
-                  icon: Icon(Icons.access_time_rounded),
-                  label: 'Prayers',
-                ),
-                BottomNavigationBarItem(
-                  icon: Icon(Icons.auto_awesome_rounded),
-                  label: 'Assistant',
-                ),
-                BottomNavigationBarItem(
-                  icon: Icon(Icons.settings_rounded),
-                  label: 'Settings',
-                ),
-              ],
-            ),
+          body: LazyIndexedStack(
+            index: _selectedIndex,
+            children: _screens,
+          ),
+          bottomNavigationBar: FloatingBottomNavBar(
+            currentIndex: _selectedIndex,
+            onTap: _onItemTapped,
+            items: const [
+              FloatingNavItem(
+                icon: Icons.menu_book_outlined,
+                activeIcon: Icons.menu_book_rounded,
+                label: 'Quran',
+              ),
+              FloatingNavItem(
+                icon: Icons.bookmark_outline_rounded,
+                activeIcon: Icons.bookmark_rounded,
+                label: 'Bookmarks',
+              ),
+              FloatingNavItem(
+                icon: Icons.access_time,
+                activeIcon: Icons.access_time_filled,
+                label: 'Prayers',
+              ),
+              FloatingNavItem(
+                icon: Icons.auto_awesome_outlined,
+                activeIcon: Icons.auto_awesome_rounded,
+                label: 'Assistant',
+              ),
+              FloatingNavItem(
+                icon: Icons.settings_outlined,
+                activeIcon: Icons.settings_rounded,
+                label: 'Settings',
+              ),
+            ],
           ),
         );
       },
