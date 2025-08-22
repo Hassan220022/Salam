@@ -1,0 +1,111 @@
+name: Deploy to TestFlight
+
+on:
+  push:
+    branches:
+      - main
+      - release/*
+  workflow_dispatch:
+    inputs:
+      lane:
+        description: 'Fastlane lane to run'
+        required: true
+        default: 'beta'
+        type: choice
+        options:
+          - beta
+          - test
+
+env:
+  FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: 120
+  FASTLANE_XCODE_LIST_TIMEOUT: 120
+
+jobs:
+  deploy:
+    name: Deploy to TestFlight
+    runs-on: macos-latest
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.0'
+          bundler-cache: true
+          working-directory: .
+
+      - name: Install dependencies
+        run: |
+          bundle install
+          bundle exec fastlane update_plugins
+
+      - name: Cache CocoaPods
+        uses: actions/cache@v3
+        with:
+          path: Pods
+          key: ${{ runner.os }}-pods-${{ hashFiles('**/Podfile.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-pods-
+
+      - name: Set up Git credentials for Match
+        run: |
+          git config --global credential.helper store
+          echo "https://${{ secrets.MATCH_GIT_BASIC_AUTHORIZATION }}@github.com" > ~/.git-credentials
+
+      - name: Run tests
+        if: github.event_name == 'push'
+        run: bundle exec fastlane test
+        env:
+          MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+
+      - name: Deploy to TestFlight
+        run: |
+          bundle exec fastlane ${{ github.event.inputs.lane || 'beta' }}
+        env:
+          # App Store Connect API
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_CONTENT: ${{ secrets.APP_STORE_CONNECT_API_KEY_CONTENT }}
+          
+          # Team and App Configuration
+          TEAM_ID: ${{ secrets.TEAM_ID }}
+          ITC_TEAM_ID: ${{ secrets.ITC_TEAM_ID }}
+          APP_IDENTIFIER: ${{ secrets.APP_IDENTIFIER }}
+          APP_APPLE_ID: ${{ secrets.APP_APPLE_ID }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          
+          # Match Configuration
+          MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+          MATCH_GIT_URL: ${{ secrets.MATCH_GIT_URL }}
+          MATCH_GIT_BRANCH: ${{ secrets.MATCH_GIT_BRANCH || 'master' }}
+          MATCH_GIT_BASIC_AUTHORIZATION: ${{ secrets.MATCH_GIT_BASIC_AUTHORIZATION }}
+          
+          # Build Configuration
+          FASTLANE_USER: ${{ secrets.APPLE_ID }}
+          FASTLANE_APPLE_ID: ${{ secrets.APPLE_ID }}
+          FASTLANE_DONT_STORE_PASSWORD: true
+          FASTLANE_SKIP_TWO_FACTOR_AUTH: true
+          
+          # Optional: Slack Notifications
+          SLACK_URL: ${{ secrets.SLACK_URL }}
+
+      - name: Upload build artifacts
+        if: failure()
+        uses: actions/upload-artifact@v3
+        with:
+          name: build-logs
+          path: |
+            ~/Library/Logs/gym/*.log
+            fastlane/report.xml
+            fastlane/test_output/
+
+      - name: Clean up credentials
+        if: always()
+        run: |
+          rm -f ~/.git-credentials
+          git config --global --unset credential.helper || true

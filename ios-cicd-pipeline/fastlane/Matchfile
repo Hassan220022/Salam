@@ -1,0 +1,26 @@
+# The URL of the git repository containing your certificates and profiles
+git_url(ENV["MATCH_GIT_URL"] || "https://github.com/yourusername/certificates")
+
+# The branch to use
+git_branch(ENV["MATCH_GIT_BRANCH"] || "master")
+
+# Type of storage (git, google_cloud, s3)
+storage_mode("git")
+
+# The bundle identifier(s) of your app
+app_identifier(["com.yourcompany.yourapp"])
+
+# Your Apple Developer Portal username
+username(ENV["APPLE_ID"] || "[email protected]")
+
+# Team ID
+team_id(ENV["TEAM_ID"] || "YOUR_TEAM_ID")
+
+# Remove the # in the line below to enable verbose mode
+# verbose(true)
+
+# Clone only the certificates and profiles, not the entire repo
+shallow_clone(true)
+
+# Skip confirmation prompts during nuke
+force_for_new_devices(true)
