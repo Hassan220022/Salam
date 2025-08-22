@@ -1,0 +1,137 @@
+name: iOS PR Check
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - '**.swift'
+      - '**.h'
+      - '**.m'
+      - '**.mm'
+      - '**.cpp'
+      - '**.c'
+      - '**.xcodeproj/**'
+      - '**.xcworkspace/**'
+      - '**.storyboard'
+      - '**.xib'
+      - 'Podfile'
+      - 'Podfile.lock'
+      - 'Package.swift'
+      - 'Package.resolved'
+      - 'Cartfile'
+      - 'Cartfile.resolved'
+      - '.github/workflows/ios-*.yml'
+
+env:
+  FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: 120
+  FASTLANE_XCODE_LIST_TIMEOUT: 120
+
+jobs:
+  test:
+    name: Test iOS App
+    runs-on: macos-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.0'
+          bundler-cache: true
+          working-directory: .
+
+      - name: Install dependencies
+        run: |
+          bundle install
+          bundle exec fastlane update_plugins
+
+      - name: Cache CocoaPods
+        uses: actions/cache@v3
+        with:
+          path: Pods
+          key: ${{ runner.os }}-pods-${{ hashFiles('**/Podfile.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-pods-
+
+      - name: Set up Git credentials for Match (Read-only)
+        run: |
+          git config --global credential.helper store
+          echo "https://${{ secrets.MATCH_GIT_BASIC_AUTHORIZATION }}@github.com" > ~/.git-credentials
+
+      - name: Run tests
+        run: bundle exec fastlane test
+        env:
+          MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+          MATCH_READONLY: true
+          TEAM_ID: ${{ secrets.TEAM_ID }}
+          APP_IDENTIFIER: ${{ secrets.APP_IDENTIFIER }}
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v3
+        with:
+          name: test-results
+          path: |
+            fastlane/test_output/
+            fastlane/report.xml
+            coverage/
+
+      - name: Comment PR with test results
+        if: always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const path = './fastlane/test_output/report.html';
+            
+            let comment = '## 🧪 Test Results\n\n';
+            
+            if (fs.existsSync(path)) {
+              // Parse test results if available
+              comment += '✅ Tests completed. Check artifacts for detailed results.\n';
+            } else if (context.job.status === 'success') {
+              comment += '✅ All tests passed!\n';
+            } else {
+              comment += '❌ Tests failed. Please check the logs.\n';
+            }
+            
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: comment
+            });
+
+      - name: Clean up credentials
+        if: always()
+        run: |
+          rm -f ~/.git-credentials
+          git config --global --unset credential.helper || true
+
+  lint:
+    name: Lint Code
+    runs-on: macos-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install SwiftLint
+        run: brew install swiftlint
+
+      - name: Run SwiftLint
+        run: swiftlint lint --reporter github-actions-logging
+
+      - name: Check for SwiftLint violations
+        run: |
+          if swiftlint lint --quiet | grep -q "warning\|error"; then
+            echo "SwiftLint found violations"
+            swiftlint lint --reporter markdown > swiftlint-report.md
+            exit 1
+          fi
